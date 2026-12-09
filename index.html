@@ -64,9 +64,18 @@ async function decrypt(secret) {
 }
 
 function showApp(html) {
-  document.open();
-  document.write(html);
-  document.close();
+  const app = new DOMParser().parseFromString(html, "text/html");
+  const scripts = Array.from(app.querySelectorAll("script"));
+  scripts.forEach((script) => script.remove());
+  const robots = document.querySelector('meta[name="robots"]');
+  app.head.append(robots.cloneNode(true));
+  document.head.replaceWith(app.head);
+  document.body.replaceWith(app.body);
+  for (const original of scripts) {
+    const script = document.createElement("script");
+    script.textContent = original.textContent;
+    document.body.append(script);
+  }
 }
 
 form.addEventListener("submit", async (event) => {
@@ -97,7 +106,7 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-(async () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (!globalThis.crypto?.subtle) {
     showError("请使用 HTTPS 网址打开这个计划。");
     return;
@@ -113,7 +122,7 @@ form.addEventListener("submit", async (event) => {
     try { localStorage.removeItem(sessionKey); } catch {}
   }
   submit.disabled = false;
-})();
+}, { once: true });
 </script>
 </body>
 </html>
